@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{# Импортируем макрос пагинации из общего файла макросов. #}
+{% from 'pagination.html' import render_pagination %}
+
+{% block content %}
+<div class="container">
+    <div class="my-5">
+
+        <h2 class="mb-3 text-center text-uppercase font-weight-bold">Каталог курсов</h2>
+
+        {#
+            Форма поиска (GET) — фильтрует курсы без перезагрузки данных со стороны сервера.
+            Значения полей восстанавливаются из request.args при повторном открытии страницы.
+        #}
+        <form class="mb-5 mt-3 row align-items-center">
+            <div class="col-md-6 my-3">
+                {# request.args.get('name') or '' — пустая строка вместо None при отсутствии параметра. #}
+                <input autocomplete="off" type="text" class="form-control" id="course-name" name="name" value="{{ request.args.get('name') or '' }}" placeholder="Название курса">
+            </div>
+
+            <div class="col-md-4 my-3">
+                <select class="form-select" id="course-category" name="category_ids" title="Категория курса">
+                    <option value="">Выберите категорию</option>
+                    {% for category in categories %}
+                        {#
+                            request.args.getlist('category_ids') возвращает список выбранных id.
+                            category.id|string приводит int к строке для сравнения со строками из URL.
+                        #}
+                        <option value="{{ category.id }}" {% if category.id | string in request.args.getlist('category_ids') %}selected{% endif %}>{{ category.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2 my-3 align-self-end">
+                <button type="submit" class="btn btn-dark w-100 mt-auto">Найти</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="courses-list container-fluid mt-3 mb-3">
+        {% for course in courses %}
+            {#
+                data-url — атрибут для JavaScript: main.js перехватывает клик по строке
+                и переходит на страницу курса (курс кликабелен по всей строке).
+            #}
+            <div class="row p-3 border rounded mb-3" data-url="{{ url_for('courses.show', course_id=course.id) }}">
+                <div class="col-md-3 mb-3 mb-md-0 d-flex align-items-center justify-content-center">
+                    {#
+                        Фоновое изображение загружается через маршрут /image/<id>,
+                        который отдаёт файл из таблицы images по MD5-хэшу.
+                    #}
+                    <div class="course-logo" style="background-image: url({{ url_for('image', image_id=course.background_image_id) }});">
+                    </div>
+                </div>
+                <div class="col-md-9 align-items-center">
+                    <div class="d-flex">
+                        <h4 class="text-uppercase">{{ course.name }}</h4>
+                        {#
+                            "%.2f"|format(course.rating) — форматирует рейтинг до двух знаков после запятой.
+                            course.rating — вычисляемое свойство: rating_sum / rating_num.
+                        #}
+                        <p class="ms-auto rating">
+                            <span>★</span> <span>{{ "%.2f" | format(course.rating) }}</span>
+                        </p>
+                    </div>
+                    {# course.author — связь SQLAlchemy к модели User (author_id FK). #}
+                    <p class="text-muted my-3">{{ course.author.full_name }}</p>
+                    {# truncate(200) — обрезает описание до 200 символов с добавлением «...». #}
+                    <p>{{ course.short_desc | truncate(200) }}</p>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="mb-5">
+        {#
+            search_params — словарь текущих фильтров (name, category_ids), передаётся из view.
+            Передаётся в макрос, чтобы ссылки пагинации сохраняли параметры поиска.
+        #}
+        {{ render_pagination(pagination, request.endpoint, search_params) }}
+    </div>
+
+    {# Кнопка создания курса видна только авторизованным пользователям. #}
+    {% if current_user.is_authenticated %}
+        <div class="text-center my-3">
+            <a class="btn btn-lg btn-dark" href="{{ url_for('courses.new') }}">Создать курс</a>
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}

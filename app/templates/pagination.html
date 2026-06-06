@@ -1,0 +1,47 @@
+{#
+  render_pagination — макрос для навигации по страницам.
+
+  Параметры:
+    pagination — объект пагинации Flask-SQLAlchemy (db.paginate()).
+    endpoint   — имя маршрута для генерации URL (например, 'courses.index').
+    params     — словарь дополнительных параметров URL (например, {'course_id': 1, 'sort': 'new'}).
+
+  Особенности:
+    — **params распаковывает словарь как именованные аргументы url_for().
+    — iter_pages() возвращает None для «пробелов» между страницами; такие элементы пропускаются.
+    — per_page передаётся в URL, чтобы сохранить текущий размер страницы при навигации.
+    — Кнопки «назад» и «вперёд» при отсутствии страницы ведут на «#» и имеют класс disabled.
+#}
+{% macro render_pagination(pagination, endpoint, params={}) %}
+    {% set per_page = pagination.per_page %}
+    <nav>
+        <ul class="pagination justify-content-center">
+            {# Кнопка «Предыдущая»: disabled на первой странице. #}
+            <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for(endpoint, page=(pagination.page - 1), per_page=per_page, **params) if pagination.has_prev else '#' }}" aria-label="Previous">
+                    <span aria-hidden="true">&laquo;</span>
+                </a>
+            </li>
+            {#
+                iter_pages() генерирует номера страниц с пропусками (None) для «...».
+                Элементы None пропускаются — можно расширить, добавив <li>...</li> для пропусков.
+            #}
+            {%- for page in pagination.iter_pages() %}
+                {% if page %}
+                    {# Текущая страница выделена классом active и не является ссылкой. #}
+                    <li class="page-item {% if page == pagination.page %}active{% endif %}">
+                        <a class="page-link" href="{{ url_for(endpoint, page=page, per_page=per_page, **params) }}">
+                            {{ page }}
+                        </a>
+                    </li>
+                {% endif %}
+            {%- endfor %}
+            {# Кнопка «Следующая»: disabled на последней странице. #}
+            <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for(endpoint, page=(pagination.page + 1), per_page=per_page, **params) if pagination.has_next else '#' }}" aria-label="Next">
+                    <span aria-hidden="true">&raquo;</span>
+                </a>
+            </li>
+        </ul>
+    </nav>
+{% endmacro %}

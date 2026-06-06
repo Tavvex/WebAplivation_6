@@ -1,0 +1,63 @@
+{#
+    Частичный шаблон формы отзыва.
+    Подключается через {% include 'courses/_review_form.html' %} в show.html и reviews.html.
+    Ожидаемые переменные контекста:
+      current_user — объект текущего пользователя (Flask-Login).
+      user_review   — объект Review или None (уже оставленный отзыв текущего пользователя).
+      course        — объект Course (нужен для url_for create_review).
+      RATING_LABELS — словарь {0:'Ужасно',...,5:'Отлично'} из context_processor.
+#}
+{% if current_user.is_authenticated %}
+    {% if user_review %}
+    {#
+        Пользователь уже оставил отзыв — показываем его в зелёной карточке.
+        Повторная отправка формы блокируется на уровне маршрута create_review.
+    #}
+    <div class="card border-success">
+        <div class="card-header bg-success text-white">Ваш отзыв</div>
+        <div class="card-body">
+            <div class="mb-2">
+                {# '★' * rating — строковое умножение; (5 - rating) пустых звёзд. #}
+                <span class="text-warning fs-5">{{ '★' * user_review.rating }}{{ '☆' * (5 - user_review.rating) }}</span>
+                <span class="ms-1 text-muted small">{{ RATING_LABELS[user_review.rating] }}</span>
+                <span class="ms-2 text-muted small">{{ user_review.created_at.strftime('%d.%m.%Y') }}</span>
+            </div>
+            <p class="mb-0">{{ user_review.text }}</p>
+        </div>
+    </div>
+    {% else %}
+    {# Пользователь ещё не оставлял отзыв — показываем форму. #}
+    <div class="card">
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('courses.create_review', course_id=course.id) }}">
+                <div class="mb-3">
+                    <label for="rating" class="form-label fw-semibold">Оценка</label>
+                    {#
+                        Оценки перечислены от лучшей к худшей (5→0).
+                        По умолчанию выбрано «Отлично» (selected на value="5").
+                    #}
+                    <select class="form-select" id="rating" name="rating" required>
+                        <option value="5" selected>Отлично</option>
+                        <option value="4">Хорошо</option>
+                        <option value="3">Удовлетворительно</option>
+                        <option value="2">Неудовлетворительно</option>
+                        <option value="1">Плохо</option>
+                        <option value="0">Ужасно</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="text" class="form-label fw-semibold">Текст отзыва</label>
+                    <textarea class="form-control" id="text" name="text" rows="4"
+                              placeholder="Поделитесь впечатлениями о курсе..." required></textarea>
+                </div>
+                <button type="submit" class="btn btn-dark">Отправить отзыв</button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+{% else %}
+{# Гость не может оставить отзыв — предлагаем войти. #}
+<div class="alert alert-info mb-0">
+    <a href="{{ url_for('auth.login') }}">Войдите в систему</a>, чтобы оставить отзыв.
+</div>
+{% endif %}

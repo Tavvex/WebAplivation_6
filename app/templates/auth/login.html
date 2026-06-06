@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block content %}
+{# Страница входа. Форма отправляется методом POST на текущий URL (action не указан). #}
+<div class="d-flex h-100 bg-light">
+    <form class="container-fluid m-auto bg-white p-5 border round" method="POST" style="max-width: 30rem;">
+        {#
+            form-floating — стиль Bootstrap 5: подпись «всплывает» вверх при фокусе на поле.
+            autocomplete="off" — отключает автозаполнение для поля логина.
+            value="{{ request.form.login }}" — восстанавливает введённое значение при ошибке.
+        #}
+        <div class="form-floating mb-3">
+            <input autocomplete="off" type="text" class="form-control" name="login" id="login" placeholder="login"
+                value="{{ request.form.login }}" required>
+            <label for="login">Логин</label>
+        </div>
+
+        <div class="form-floating mb-3">
+            {# Пароль не восстанавливается при ошибке — value не указан намеренно. #}
+            <input type="password" class="form-control" id="password" name="password" placeholder="Password">
+            <label for="password">Пароль</label>
+        </div>
+
+        <div class="row mb-3 justify-content-between">
+            <div class="col-auto">
+                <div class="form-check">
+                    {#
+                        Чекбокс «Запомнить меня».
+                        В auth.py: remember_me = request.form.get('remember_me') == 'on'
+                        Передаётся в login_user(user, remember=remember_me).
+                    #}
+                    <input class="form-check-input" type="checkbox" id="remember_me" name="remember_me">
+                    <label class="form-check-label" for="remember_me">
+                        Запомнить меня
+                    </label>
+                </div>
+            </div>
+            <div class="col-auto">
+                {# Ссылка «Забыли пароль?» — заглушка, функционал не реализован. #}
+                <a href="#">Забыли пароль?</a>
+            </div>
+        </div>
+
+        {# w-100 — кнопка растянута на всю ширину формы. #}
+        <button type="submit" class="btn btn-dark w-100">Войти</button>
+    </form>
+</div>
+{% endblock %}

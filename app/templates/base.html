@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru" class="h-100">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    {# Bootstrap 5 — CSS-фреймворк. integrity/crossorigin — защита от подмены CDN-файла (SRI). #}
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0-beta1/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-0evHe/X+R7YkIZDRvuzKMRqM+OrBnVFBL6DOitfPri4tjfHxaWutUpFmBp4vmVor" crossorigin="anonymous">
+
+    {# Собственные стили проекта подключаются после Bootstrap, чтобы иметь приоритет. #}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+
+    <title>Образовательный портал | Московский Политех</title>
+</head>
+
+{# d-flex flex-column h-100 — sticky footer: body тянется на всю высоту, main занимает свободное место. #}
+<body class="d-flex flex-column h-100">
+    <header>
+        <nav class="navbar navbar-dark bg-dark">
+            <div class="container-fluid">
+                {# Логотип — кликабельная ссылка на главную страницу. #}
+                <div class="logo navbar-brand">
+                    <a href="{{ url_for('index') }}">
+                        <img class="img-fluid" src="{{ url_for('static', filename='images/polytech_logo.png') }}" alt="polytech-logo">
+                    </a>
+                </div>
+                {% if current_user.is_authenticated %}
+                    {#
+                        Аватар пользователя с выпадающим меню.
+                        data-bs-toggle="dropdown" — Bootstrap-атрибут для открытия dropdown по клику.
+                        current_user.full_name используется как подсказка (title=).
+                    #}
+                    <div class="dropdown d-flex" style="width: 200px;">
+                        <div class="profile ms-auto" title="{{ current_user.full_name }}" id="dropdownMenuButton" data-bs-toggle="dropdown"
+                            aria-haspopup="true" aria-expanded="false">
+                            <img class="img-fluid rounded-circle cursor-pointer"
+                                src="{{ url_for('static', filename='images/default-profile-picture-300x300.jpeg') }}" alt="profile-pic">
+                        </div>
+                        <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
+                            <a class="dropdown-item" href="#">Профиль</a>
+                            <a class="dropdown-item" href="#">Мои курсы</a>
+                            <div class="dropdown-divider"></div>
+                            <a class="dropdown-item" href="{{ url_for('auth.logout') }}">Выйти</a>
+                        </div>
+                    </div>
+                {% else %}
+                    {# Гостю показывается только кнопка входа. #}
+                    <a class="btn btn-outline-light" href="{{ url_for('auth.login') }}">Войти</a>
+                {% endif %}
+            </div>
+        </nav>
+    </header>
+
+    {#
+        Область flash-сообщений: выводятся один раз после редиректа (Post/Redirect/Get).
+        with_categories=true — категория используется как Bootstrap-класс алерта
+        (success → alert-success, danger → alert-danger и т.д.).
+        m-0 rounded-0 — убирает отступы и скругление, чтобы алерт тянулся на всю ширину.
+    #}
+    <div class="alerts-area">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, msg in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show m-0 rounded-0" role="alert">
+                    {{ msg }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endwith %}
+    </div>
+
+    {# flex-grow-1 растягивает main на всё свободное пространство между header и footer. #}
+    <main class="main flex-grow-1">
+       {# Точка расширения — дочерние шаблоны заполняют этот блок. #}
+       {% block content %}
+       {% endblock %}
+    </main>
+
+    <footer class="bg-dark text-white d-flex align-items-center justify-content-center py-3">
+        &copy; Московский политехнический университет
+    </footer>
+
+    {# Bootstrap JS bundle (включает Popper.js) — нужен для dropdown, модальных окон и т.д. #}
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0-beta1/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-pprn3073KE6tl6bjs2QrFaJGz5/SUsLqktiwsUTF55Jfv3qYSDhgCecCxMW52nD2"
+        crossorigin="anonymous"></script>
+
+    {# defer — скрипт загружается параллельно, выполняется после построения DOM. #}
+    <script defer src="{{ url_for('static', filename='main.js') }}"></script>
+</body>
+
+</html>
